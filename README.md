@@ -7,7 +7,7 @@ Demo: https://www.loom.com/share/69bc380cf5704ab0a55268a36a73edca?sid=4a320c73-2
 
 **Try it in your browser:** https://kamrynt.github.io/FocusFlow/
 
-The iOS app is SwiftUI + Firebase + MapKit, so it can't run on the web as-is. `docs/index.html` is a web recreation of the same flow (sign in, Today tasks, Pomodoro/custom focus timer, log a session with a note, mood, photo and spot, focus-spot map, streak and session log). It has no backend: everything is saved in the visitor's browser with `localStorage`. A "Demo speed" switch makes one minute pass in one second so a full session can be seen quickly. Add `?embed` to the URL to drop the side blurb and phone frame when embedding it in an iframe.
+The iOS app is SwiftUI + Firebase + MapKit, so it can't run on the web as-is. `docs/index.html` is a web recreation of the same flow (sign in, Today tasks, Pomodoro/custom focus timer, log a session with a note, mood, photo and spot, focus-spot map, streak and session log). It has no backend: everything is saved in the visitor's browser with `localStorage`. A "Demo speed" switch makes one minute pass in one second so a full session can be seen quickly. Built by Kamryn Tate, Amari Battle and Dominique Fraser. Add `?embed` to the URL to drop the side blurb and phone frame when embedding it in an iframe.
 
 ## Table of Contents
 
