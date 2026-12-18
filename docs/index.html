@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FocusFlow · web demo</title>
+<meta name="description" content="Try FocusFlow, a Pomodoro focus tracker built in SwiftUI, recreated for the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#15134F; --night2:#1E1663; --deep:#221E7A; --indigo:#2F2A9E; --violet:#4A3BE3;
+  --lilac:#9D8CFF; --mist:#D9D3FF; --mist2:#E4DFFF; --orange:#FF8A3D; --gold:#FFC857;
+  --red:#D63A3A; --pink:#FFB8C8; --cream:#FFF4E6;
+  --serif:'Fraunces', Georgia, serif; --sans:'DM Sans', system-ui, sans-serif; --mono:'DM Mono', ui-monospace, monospace; --hand:'Caveat', cursive;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--night);color:var(--cream);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(circle at 20% 10%, rgba(157,140,255,.18), transparent 40%),radial-gradient(circle at 85% 90%, rgba(255,138,61,.14), transparent 45%);
+  display:flex;align-items:center;justify-content:center;gap:56px;padding:24px;min-height:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* side blurb (desktop only) */
+.blurb{max-width:340px;display:flex;flex-direction:column;gap:16px}
+.blurb .tag{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--gold)}
+.blurb h1{font-family:var(--serif);font-weight:600;font-size:56px;line-height:1;margin:0}
+.blurb h1 em{color:var(--orange)}
+.blurb p{margin:0;color:var(--mist);line-height:1.55}
+.blurb .note{font-family:var(--hand);font-size:26px;color:var(--pink);transform:rotate(-3deg);line-height:1.1}
+.blurb ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px;color:var(--mist)}
+.blurb li{display:flex;gap:10px;align-items:baseline}
+.blurb li::before{content:"";width:8px;height:8px;flex:none;transform:rotate(45deg) translateY(-1px);background:linear-gradient(135deg,var(--gold),var(--orange))}
+.blurb a{color:var(--orange)}
+.blurb .links{display:flex;flex-wrap:wrap;gap:8px 16px;font-family:var(--mono);font-size:13px}
+
+/* phone */
+.phone{width:390px;height:min(820px, calc(100vh - 48px));min-height:640px;border-radius:44px;background:var(--night2);
+  border:10px solid #0D0B36;box-shadow:0 0 0 2px var(--indigo),0 40px 80px rgba(0,0,0,.5),0 0 80px rgba(255,138,61,.15);
+  position:relative;overflow:hidden;display:flex;flex-direction:column}
+.screen{flex:1;overflow-y:auto;padding:20px 20px 24px;scrollbar-width:thin;scrollbar-color:var(--indigo) transparent}
+.tabbar{display:flex;justify-content:space-around;padding:8px 8px calc(10px + env(safe-area-inset-bottom));background:var(--night);border-top:1px solid var(--indigo)}
+.tabbar button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;color:var(--lilac);padding:6px 10px;min-width:64px;min-height:48px;border-radius:12px}
+.tabbar button[aria-selected="true"]{color:var(--orange)}
+.tabbar svg{width:24px;height:24px}
+
+@media (max-width:820px){
+  body{padding:0;display:block}
+  .blurb{display:none}
+  .phone{width:100%;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none}
+}
+/* embedded in an iframe on the portfolio */
+body.embed{padding:0;display:block}
+body.embed .blurb{display:none}
+body.embed .phone{width:100%;height:100vh;min-height:0;border:0;border-radius:0;box-shadow:none}
+
+/* shared bits */
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--lilac);text-transform:uppercase}
+h2{font-family:var(--serif);font-weight:600;font-size:32px;line-height:1.05;margin:4px 0 0}
+h3{font-family:var(--serif);font-weight:600;font-size:20px;margin:0}
+.card{background:var(--deep);border:1px solid var(--indigo);border-radius:18px;padding:16px}
+.btn{border:0;border-radius:999px;min-height:48px;padding:12px 22px;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--orange);color:var(--night)}
+.btn.primary:hover{background:#FF9B57}
+.btn.ghost{background:transparent;color:var(--cream);border:1px solid var(--lilac)}
+.btn.ghost:hover{background:rgba(157,140,255,.12)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.field{width:100%;background:var(--night);border:1px solid var(--indigo);border-radius:14px;padding:13px 14px;min-height:48px;color:var(--cream)}
+.field::placeholder{color:#8F86D9}
+.field:focus{border-color:var(--lilac);outline:none}
+
+.lbl{font-family:var(--mono);font-size:12px;color:var(--mist);display:block;margin:0 0 6px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:10px;align-items:center}
+.chip{border:1px solid var(--indigo);background:var(--night);color:var(--mist);border-radius:999px;padding:9px 14px;min-height:40px;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--lilac);color:var(--night);border-color:var(--lilac);font-weight:700}
+.muted{color:var(--mist)}
+.small{font-size:13px}
+.diamond{width:12px;height:12px;transform:rotate(45deg);background:linear-gradient(135deg,var(--gold),var(--orange));flex:none;display:inline-block}
+
+/* sign in */
+.signin{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:8px 4px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--gold),var(--orange) 50%,var(--red));display:grid;place-items:center;box-shadow:0 0 0 4px var(--indigo),0 0 30px rgba(255,138,61,.5)}
+.logo-mark svg{width:28px;height:28px}
+.logo b{font-family:var(--serif);font-size:34px;font-weight:600}
+.signin h2{font-size:40px}
+.signin h2 em{color:var(--orange)}
+.or{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;color:var(--lilac)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--indigo)}
+
+/* today */
+.quote{background:linear-gradient(135deg,var(--violet),var(--indigo));border:0;position:relative;overflow:hidden}
+.quote p{font-family:var(--serif);font-size:19px;line-height:1.3;margin:6px 0 8px}
+.quote small{font-family:var(--mono);color:var(--mist2);font-size:12px}
+.quote button{position:absolute;top:10px;right:10px;background:rgba(21,19,79,.4);border:0;color:var(--cream);border-radius:999px;width:36px;height:36px;display:grid;place-items:center}
+.progress{height:8px;border-radius:99px;background:var(--night);overflow:hidden}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--orange));border-radius:99px;transition:width .35s}
+.tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.task{display:flex;align-items:center;gap:6px;background:var(--night);border:1px solid var(--indigo);border-radius:14px;padding:4px 4px 4px 6px;min-height:52px}
+.task .check{width:40px;height:40px;border-radius:12px;border:0;background:none;display:grid;place-items:center;flex:none}
+.task .box{width:22px;height:22px;border-radius:7px;border:2px solid var(--lilac);display:grid;place-items:center}
+.task.done .box{background:var(--orange);border-color:var(--orange)}
+.task .title{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.task.done .title{text-decoration:line-through;color:#8F86D9}
+.task .icon{width:40px;height:40px;border:0;background:none;color:var(--lilac);border-radius:10px;display:grid;place-items:center;flex:none}
+.task .icon:hover{background:var(--indigo);color:var(--cream)}
+.task input{flex:1;min-height:40px;padding:8px 10px}
+.empty{text-align:center;padding:18px;color:var(--mist);font-size:14px;border:1px dashed var(--indigo);border-radius:14px}
+
+/* focus */
+.modes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ring-wrap{position:relative;width:250px;height:250px;margin:6px auto 0}
+.ring-wrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-bg{stroke:var(--night);}
+.ring-fg{stroke:url(#ringGrad);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.time{font-family:var(--mono);font-weight:500;font-size:54px;letter-spacing:-.02em}
+.ring-center small{font-family:var(--mono);font-size:12px;color:var(--lilac);letter-spacing:.12em;text-transform:uppercase}
+.stepper{display:flex;align-items:center;justify-content:center;gap:12px}
+.stepper button{width:44px;height:44px;border-radius:50%;border:1px solid var(--lilac);background:none;font-size:22px;line-height:1}
+.stepper output{font-family:var(--mono);min-width:72px;text-align:center}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.switch{width:52px;height:30px;border-radius:99px;border:0;background:var(--night);position:relative;flex:none;box-shadow:inset 0 0 0 1px var(--indigo)}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--lilac);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--orange)}
+.switch[aria-checked="true"]::after{transform:translateX(22px);background:var(--cream)}
+.taglist{display:flex;flex-wrap:wrap;gap:6px}
+.taglist span{font-size:13px;background:var(--night);border:1px solid var(--indigo);border-radius:999px;padding:5px 10px}
+
+/* sheet */
+.sheet-back{position:absolute;inset:0;background:rgba(13,11,54,.7);display:flex;align-items:flex-end;z-index:20;animation:fade .2s}
+.sheet{width:100%;max-height:92%;overflow-y:auto;background:var(--night2);border-top:2px solid var(--orange);border-radius:26px 26px 0 0;padding:22px 20px 26px;animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.photo-drop{display:flex;align-items:center;gap:12px;border:1px dashed var(--lilac);border-radius:14px;padding:12px;min-height:56px;cursor:pointer}
+.photo-drop img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.spots{display:flex;flex-wrap:wrap;gap:8px}
+
+/* map */
+.mapbox{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--indigo);background:#1A175C}
+.mapbox svg{display:block;width:100%;height:auto}
+.pin{cursor:pointer}
+.pin:focus{outline:none}
+.pin:focus-visible .pin-dot{stroke:var(--gold);stroke-width:4}
+.pin-pulse{animation:pinp 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pinp{0%{transform:scale(.6);opacity:.8}100%{transform:scale(2.2);opacity:0}}
+.spot-card{display:flex;flex-direction:column;gap:8px}
+.sess{display:flex;gap:12px;align-items:flex-start;background:var(--night);border:1px solid var(--indigo);border-radius:14px;padding:12px}
+.sess img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none}
+.sess .mins{font-family:var(--mono);font-size:13px;color:var(--gold);white-space:nowrap}
+.sess p{margin:4px 0 0;font-size:14px;color:var(--mist);overflow-wrap:anywhere}
+.sess b{font-weight:700}
+
+/* profile */
+.avatar{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--lilac));display:grid;place-items:center;font-family:var(--serif);font-size:36px;font-weight:600;box-shadow:0 0 0 4px var(--night),0 0 0 6px var(--orange)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--night);border:1px solid var(--indigo);border-radius:14px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-family:var(--serif);font-size:28px;font-weight:600;color:var(--orange)}
+.stat span{font-family:var(--mono);font-size:11px;color:var(--mist);letter-spacing:.06em}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.week div{display:flex;flex-direction:column;gap:6px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--mist)}
+.week i{width:100%;max-width:34px;aspect-ratio:1;border-radius:10px;background:var(--night);border:1px solid var(--indigo);display:grid;place-items:center}
+.week i.on{background:var(--orange);border-color:var(--orange)}
+.week i.today{box-shadow:0 0 0 2px var(--gold)}
+.linkbtn{background:none;border:0;color:var(--orange);text-decoration:underline;padding:10px 0;min-height:44px}
+
+.toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:var(--gold);color:var(--night);font-weight:700;padding:10px 18px;border-radius:999px;z-index:30;white-space:nowrap;animation:up .25s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:25;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:10px;height:10px;transform:rotate(45deg);animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(860px) rotate(400deg);opacity:.6}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<aside class="blurb" aria-label="About this demo">
+  <span class="tag">PLAYABLE · iOS APP, WEB EDITION</span>
+  <h1>Focus<em>Flow</em></h1>
+  <p>A Pomodoro focus tracker our team built in SwiftUI with Firebase and MapKit. This is a browser recreation of the same flow, so you can try it without an iPhone.</p>
+  <ul>
+    <li>Plan the day's tasks</li>
+    <li>Run a focus session, then log a note, mood, photo and spot</li>
+    <li>See your focus spots on a map</li>
+    <li>Build a daily streak</li>
+  </ul>
+  <span class="note">tip: demo speed turns 25 minutes into 25 seconds</span>
+  <div class="links">
+    <a href="https://github.com/kamrynt/FocusFlow">Swift source</a>
+    <a href="https://www.loom.com/share/69bc380cf5704ab0a55268a36a73edca">Watch the iOS demo</a>
+  </div>
+</aside>
+
+<main class="phone" id="app" aria-live="polite"></main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC857"/><stop offset=".55" stop-color="#FF8A3D"/><stop offset="1" stop-color="#D63A3A"/></linearGradient>
+  </defs>
+</svg>
+
+<script>
+(() => {
+'use strict';
+if (new URLSearchParams(location.search).has('embed') || window.self !== window.top) document.body.classList.add('embed');
+
+/* ---------- icons (stroke svg) ---------- */
+const I = {
+  today:'<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
+  focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+  me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  check:'<path d="M5 12l5 5 9-10"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  shuffle:'<path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.5 4-3M17 7h3M13 10c1-1.7 2-3 4-3"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  play:'<path d="M7 4l13 8-13 8z"/>',
+  pause:'<path d="M7 4h4v16H7zM14 4h4v16h-4z"/>',
+  reset:'<path d="M4 4v6h6"/><path d="M5 15a8 8 0 1 0 2-8L4 10"/>',
+  flame:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 4 1-2 1-5 1-8z"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+};
+const ic = (n, s=22, extra='') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${I[n]}</svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- data ---------- */
+const QUOTES = [
+  ['Discipline is choosing between what you want now and what you want most.', 'Augusta F. Kantra'],
+  ['You don\'t have to see the whole staircase, just take the first step.', 'Martin Luther King Jr.'],
+  ['It always seems impossible until it\'s done.', 'Nelson Mandela'],
+  ['Start where you are. Use what you have. Do what you can.', 'Arthur Ashe'],
+  ['If there is no struggle, there is no progress.', 'Frederick Douglass'],
+  ['The way to get started is to quit talking and begin doing.', 'Walt Disney'],
+];
+// Illustrated map of the Howard University area, Washington DC (the iOS app defaults its map to DC).
+const SPOTS = [
+  {id:'founders', name:'Founders Library', x:206, y:168, lat:38.9227, lng:-77.0194},
+  {id:'blackburn', name:'Blackburn Center', x:236, y:132, lat:38.9234, lng:-77.0181},
+  {id:'dorm', name:'Dorm room', x:268, y:206, lat:38.9206, lng:-77.0160},
+  {id:'park', name:'Meridian Hill Park', x:82, y:118, lat:38.9206, lng:-77.0359},
+  {id:'cafe', name:'U Street coffee shop', x:138, y:282, lat:38.9170, lng:-77.0280},
+  {id:'home', name:'Home desk', x:300, y:318, lat:38.9124, lng:-77.0140},
+];
+const MOODS = ['Locked in', 'Steady', 'Distracted', 'Tired'];
+const KEY = 'focusflow-web-v1';
+const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()+1}-${x.getDate()}`; };
+const daysAgo = (n, h=15) => { const d = new Date(); d.setDate(d.getDate()-n); d.setHours(h, 10, 0, 0); return d.getTime(); };
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+function seed(name) {
+  return {
+    user: {name},
+    tasks: [
+      {id:uid(), title:'Read chapter 4 for HCI', done:true},
+      {id:uid(), title:'Push the MapKit pins fix', done:false},
+      {id:uid(), title:'Draft the final demo script', done:false},
+    ],
+    sessions: [
+      {id:uid(), mins:25, at:daysAgo(1,10), spot:'founders', mood:'Locked in', note:'Finished the wireframes before class.', tasks:['Wireframe the Today tab'], sample:true},
+      {id:uid(), mins:50, at:daysAgo(2,19), spot:'cafe', mood:'Steady', note:'Firebase rules finally make sense.', tasks:['Firestore rules'], sample:true},
+      {id:uid(), mins:25, at:daysAgo(3,13), spot:'blackburn', mood:'Distracted', note:'Too loud at lunch. Moved upstairs.', tasks:[], sample:true},
+      {id:uid(), mins:25, at:daysAgo(5,21), spot:'dorm', mood:'Tired', note:'', tasks:['Problem set 6'], sample:true},
+    ],
+    quote: Math.floor(Math.random()*QUOTES.length),
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+/* ---------- ui state ---------- */
+let tab = 'today', editing = null, sheet = null, mapSel = null;
+const T = { mode:'pomodoro', custom:40, total:25*60, left:25*60, running:false, endAt:0, raf:0, demo:true, isBreak:false };
+const app = document.getElementById('app');
+
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; el.setAttribute('role','status');
+  app.appendChild(el); setTimeout(() => el.remove(), 2200);
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cols = ['#FFC857','#FF8A3D','#D63A3A','#9D8CFF','#FFB8C8'];
+  for (let i=0;i<36;i++){ const p=document.createElement('i'); p.style.left=Math.random()*100+'%'; p.style.background=cols[i%5]; p.style.animationDelay=Math.random()*.5+'s'; box.appendChild(p); }
+  app.appendChild(box); setTimeout(() => box.remove(), 2400);
+}
+function chime() {
+  try {
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    [523.25, 659.25, 783.99].forEach((f,i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0, ctx.currentTime+i*.15); g.gain.linearRampToValueAtTime(.2, ctx.currentTime+i*.15+.02);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime+i*.15+.6);
+      o.connect(g).connect(ctx.destination); o.start(ctx.currentTime+i*.15); o.stop(ctx.currentTime+i*.15+.65);
+    });
+  } catch {}
+}
+
+/* ---------- stats ---------- */
+function streak() {
+  const days = new Set(S.sessions.map(s => dayKey(s.at)));
+  let n = 0; const d = new Date();
+  if (!days.has(dayKey(d))) d.setDate(d.getDate()-1); // streak still alive if you haven't focused yet today
+  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+const totalMins = () => S.sessions.reduce((a,s) => a+s.mins, 0);
+
+/* ---------- screens ---------- */
+function signIn() {
+  return `<form class="signin" id="signin">
+    <div class="logo"><div class="logo-mark">${ic('focus',28,'stroke="#15134F" stroke-width="2.4"')}</div><b>FocusFlow</b></div>
+    <div><h2>Plan it. <em>Focus</em> it.<br>Log it.</h2><p class="muted" style="margin:10px 0 0">Pomodoro sessions, a task list and a map of where you do your best work.</p></div>
+    <div><label class="lbl" for="nm">What should we call you?</label><input class="field" id="nm" autocomplete="given-name" placeholder="Your first name" maxlength="24"></div>
+    <div><label class="lbl" for="em">Email</label><input class="field" id="em" type="email" autocomplete="email" placeholder="you@school.edu"></div>
+    <button class="btn primary wide" type="submit">Sign in</button>
+    <div class="or">OR</div>
+    <button class="btn ghost wide" type="button" id="guest">Try it as a guest</button>
+    <p class="small muted" style="margin:0;text-align:center">Demo only. Nothing leaves your browser: no account is made and your data stays on this device. The iOS app signs in with Firebase Auth.</p>
+  </form>`;
+}
+
+function today() {
+  const done = S.tasks.filter(t => t.done).length, n = S.tasks.length;
+  const [q, who] = QUOTES[S.quote % QUOTES.length];
+  const hr = new Date().getHours(), greet = hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
+  const date = new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  return `<div class="stack">
+    <div><div class="eyebrow">${esc(date)}</div><h2>${greet}, ${esc(S.user.name)}</h2></div>
+    <div class="card quote"><div class="eyebrow" style="color:var(--gold)">Daily fuel</div><p>"${esc(q)}"</p><small>${esc(who)}</small>
+      <button data-act="quote" aria-label="Show another quote">${ic('shuffle',18)}</button></div>
+    <div class="card stack" style="gap:12px">
+      <div class="row" style="justify-content:space-between"><h3>Today's tasks</h3><span class="small muted" style="font-family:var(--mono)">${done} of ${n} done</span></div>
+      <div class="progress" aria-hidden="true"><span style="width:${n?done/n*100:0}%"></span></div>
+      <form class="row" id="addtask"><label class="sr" for="newtask">New task</label><input class="field" id="newtask" placeholder="Add a new task..." maxlength="80" autocomplete="off">
+        <button class="btn primary" style="padding:0;width:48px;flex:none" aria-label="Add task">${ic('plus')}</button></form>
+      ${n ? `<ul class="tasks">${S.tasks.map(taskRow).join('')}</ul>` : `<div class="empty">No tasks yet. What's the one thing that matters today?</div>`}
+    </div>
+    <button class="btn primary wide" data-act="gofocus">${ic('play',18)} Start focus session</button>
+  </div>`;
+}
+function taskRow(t) {
+  if (editing === t.id) return `<li class="task"><form class="row" style="flex:1" data-edit="${t.id}"><label class="sr" for="ed">Edit task</label><input class="field" id="ed" value="${esc(t.title)}" maxlength="80"><button class="icon" aria-label="Save">${ic('check',20)}</button></form></li>`;
+  return `<li class="task ${t.done?'done':''}">
+    <button class="check" data-toggle="${t.id}" role="checkbox" aria-checked="${t.done}" aria-label="${esc(t.title)}"><span class="box">${t.done?ic('check',14,'stroke="#15134F" stroke-width="3"'):''}</span></button>
+    <span class="title">${esc(t.title)}</span>
+    <button class="icon" data-editt="${t.id}" aria-label="Edit ${esc(t.title)}">${ic('edit',18)}</button>
+    <button class="icon" data-del="${t.id}" aria-label="Delete ${esc(t.title)}">${ic('trash',18)}</button></li>`;
+}
+
+function focusScreen() {
+  const C = 2*Math.PI*112, frac = T.total ? T.left/T.total : 0;
+  const mm = String(Math.floor(T.left/60)).padStart(2,'0'), ss = String(T.left%60).padStart(2,'0');
+  const started = T.left < T.total;
+  const doneTasks = S.tasks.filter(t => t.done);
+  const lock = T.running || started ? 'disabled' : '';
+  return `<div class="stack" style="gap:18px">
+    <div><div class="eyebrow">${T.isBreak ? 'Recharge' : 'Focus session'}</div><h2>${T.isBreak ? 'Take five' : 'Deep work mode'}</h2></div>
+    ${T.isBreak ? '' : `<div class="modes" role="group" aria-label="Timer length">
+      <button class="chip" data-mode="pomodoro" aria-pressed="${T.mode==='pomodoro'}" ${lock}>Pomodoro 25</button>
+      <button class="chip" data-mode="long" aria-pressed="${T.mode==='long'}" ${lock}>Long 50</button>
+      <button class="chip" data-mode="custom" aria-pressed="${T.mode==='custom'}" ${lock}>Custom</button></div>
+    ${T.mode==='custom' && !started ? `<div class="stepper"><button data-step="-5" aria-label="5 minutes less">&minus;</button><output aria-live="polite">${T.custom} min</output><button data-step="5" aria-label="5 minutes more">+</button></div>` : ''}`}
+    <div class="ring-wrap" role="timer" aria-label="${mm} minutes ${ss} seconds left">
+      <svg viewBox="0 0 250 250" aria-hidden="true"><circle class="ring-bg" cx="125" cy="125" r="112" fill="none" stroke-width="16"/>
+      <circle id="ringfg" class="ring-fg" cx="125" cy="125" r="112" fill="none" stroke-width="14" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg>
+      <div class="ring-center"><span class="time" id="clock">${mm}:${ss}</span><small>${T.running ? (T.isBreak?'on break':'focusing') : started ? 'paused' : 'ready'}</small></div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" data-act="startpause" style="min-width:140px">${T.running ? ic('pause',18)+' Pause' : ic('play',18)+(started?' Resume':' Start')}</button>
+      <button class="btn ghost" data-act="reset" ${started?'':'disabled'}>${ic('reset',18)} Reset</button>
+    </div>
+    ${!T.isBreak && started && !T.running ? `<button class="linkbtn" data-act="finish" style="align-self:center">End early and log ${Math.max(1,Math.round((T.total-T.left)/60))} min</button>` : ''}
+    ${T.isBreak ? `<button class="linkbtn" data-act="skipbreak" style="align-self:center">Skip break</button>` : ''}
+    <div class="card toggle"><div><b>${ic('bolt',16,'style="vertical-align:-2px;color:var(--gold)"')} Demo speed</b><div class="small muted">1 minute passes in 1 second, so you can see a full session.</div></div>
+      <button class="switch" role="switch" aria-checked="${T.demo}" data-act="demo" aria-label="Demo speed"></button></div>
+    ${T.isBreak ? '' : `<div class="card stack" style="gap:10px"><div class="eyebrow">Will be logged with this session</div>
+      ${doneTasks.length ? `<div class="taglist">${doneTasks.map(t=>`<span>${esc(t.title)}</span>`).join('')}</div>` : `<span class="small muted">Tick tasks off on the Today tab and they'll be saved with the session.</span>`}</div>`}
+  </div>`;
+}
+
+function mapSvg() {
+  const pins = SPOTS.map(sp => {
+    const list = S.sessions.filter(s => s.spot === sp.id);
+    if (!list.length) return '';
+    const sel = mapSel === sp.id, r = 9 + Math.min(list.length, 5)*2;
+    return `<g class="pin" tabindex="0" role="button" data-spot="${sp.id}" aria-label="${esc(sp.name)}, ${list.length} session${list.length>1?'s':''}" aria-pressed="${sel}">
+      <circle class="pin-pulse" cx="${sp.x}" cy="${sp.y}" r="${r}" fill="${sel?'#FFC857':'#FF8A3D'}" opacity=".5"/>
+      <circle class="pin-dot" cx="${sp.x}" cy="${sp.y}" r="${r}" fill="${sel?'#FFC857':'#FF8A3D'}" stroke="#15134F" stroke-width="3"/>
+      <text x="${sp.x}" y="${sp.y+4.5}" text-anchor="middle" font-family="DM Mono, monospace" font-size="13" font-weight="500" fill="#15134F">${list.length}</text></g>`;
+  }).join('');
+  return `<svg viewBox="0 0 350 380" role="group" aria-label="Map of focus spots around Howard University, Washington DC">
+    <rect width="350" height="380" fill="#1A175C"/>
+    <path d="M-10 330 C 40 300, 60 360, 0 400 Z" fill="#2F2A9E" opacity=".7"/>
+    <path d="M40 70 h90 v110 h-90z" fill="#24603F" opacity=".55" rx="8"/>
+    <rect x="178" y="96" width="120" height="124" rx="10" fill="#4A3BE3" opacity=".45"/>
+    <g stroke="#2E2A8C" stroke-width="3" fill="none">
+      ${[40,90,140,190,240,290,340].map(y=>`<path d="M0 ${y} H350"/>`).join('')}
+      ${[30,80,130,180,230,280,330].map(x=>`<path d="M${x} 0 V380"/>`).join('')}
+    </g>
+    <path d="M160 0 V380" stroke="#6B5BE8" stroke-width="7"/>
+    <path d="M0 250 H350" stroke="#6B5BE8" stroke-width="7"/>
+    <path d="M0 380 L350 60" stroke="#3B33B0" stroke-width="5"/>
+    <g font-family="DM Mono, monospace" font-size="10" fill="#D9D3FF" letter-spacing="1">
+      <text x="166" y="20" >GEORGIA AVE</text>
+      <text x="8" y="244">U ST NW</text>
+      <text x="44" y="64">MERIDIAN HILL</text>
+      <text x="184" y="92">HOWARD UNIVERSITY</text>
+    </g>
+    ${pins}
+  </svg>`;
+}
+function sessCard(s) {
+  const sp = SPOTS.find(x => x.id === s.spot);
+  const when = new Date(s.at).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}) + ' · ' + new Date(s.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+  return `<div class="sess">${s.photo ? `<img src="${s.photo}" alt="Workspace photo">` : `<span class="diamond" style="margin:6px 4px 0 2px" aria-hidden="true"></span>`}
+    <div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between;align-items:baseline"><b>${esc(sp ? sp.name : 'Somewhere')}</b><span class="mins">${s.mins} min</span></div>
+    <div class="small muted" style="font-family:var(--mono);font-size:12px">${esc(when)}${s.mood?' · '+esc(s.mood):''}${s.sample?' · sample':''}</div>
+    ${s.note ? `<p>${esc(s.note)}</p>` : ''}
+    ${s.tasks && s.tasks.length ? `<p>Finished: ${s.tasks.map(esc).join(', ')}</p>` : ''}</div></div>`;
+}
+function mapScreen() {
+  const spot = SPOTS.find(s => s.id === mapSel);
+  const list = spot ? S.sessions.filter(s => s.spot === spot.id).sort((a,b)=>b.at-a.at) : [];
+  return `<div class="stack">
+    <div><div class="eyebrow">Focus spots</div><h2>Where you get it done</h2></div>
+    <div class="mapbox">${mapSvg()}</div>
+    ${spot ? `<div class="card spot-card"><div class="row" style="justify-content:space-between"><h3>${esc(spot.name)}</h3><span class="small" style="font-family:var(--mono);color:var(--gold)">${list.reduce((a,s)=>a+s.mins,0)} min</span></div>${list.map(sessCard).join('')}</div>`
+      : `<p class="small muted" style="margin:0">Tap a pin to see the sessions logged there. The iOS app drops pins from your GPS with MapKit; here you pick the spot when you log.</p>`}
+  </div>`;
+}
+
+function profile() {
+  const st = streak(), d0 = new Date();
+  const days = new Set(S.sessions.map(s => dayKey(s.at)));
+  const week = Array.from({length:7}, (_,i) => { const d = new Date(d0); d.setDate(d.getDate()-6+i); return d; });
+  const log = [...S.sessions].sort((a,b)=>b.at-a.at);
+  return `<div class="stack">
+    <div class="row" style="gap:16px"><div class="avatar" aria-hidden="true">${esc(S.user.name[0]||'?').toUpperCase()}</div>
+      <div><div class="eyebrow">Profile</div><h2>Welcome, ${esc(S.user.name)}!</h2></div></div>
+    <div class="stats">
+      <div class="stat"><b>${st}</b><span>DAY STREAK</span></div>
+      <div class="stat"><b>${S.sessions.length}</b><span>SESSIONS</span></div>
+      <div class="stat"><b>${(totalMins()/60).toFixed(1)}</b><span>HOURS</span></div>
+    </div>
+    <div class="card stack" style="gap:12px"><div class="row" style="justify-content:space-between"><h3>This week</h3>${ic('flame',20,'style="color:var(--orange)"')}</div>
+      <div class="week">${week.map((d,i) => `<div><i class="${days.has(dayKey(d))?'on':''} ${i===6?'today':''}" aria-label="${d.toLocaleDateString(undefined,{weekday:'long'})}: ${days.has(dayKey(d))?'focused':'no session'}">${days.has(dayKey(d))?ic('check',14,'stroke="#15134F" stroke-width="3"'):''}</i>${d.toLocaleDateString(undefined,{weekday:'narrow'})}</div>`).join('')}</div></div>
+    <div class="stack" style="gap:10px"><h3>Session log</h3>${log.length ? log.map(sessCard).join('') : '<div class="empty">No sessions yet.</div>'}</div>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <button class="linkbtn" data-act="cleansample">Clear sample sessions</button>
+      <button class="linkbtn" data-act="signout">Sign out and reset demo</button></div>
+  </div>`;
+}
+
+function logSheet() {
+  const doneTasks = S.tasks.filter(t => t.done);
+  const L = sheet;
+  return `<div class="sheet-back" data-act="sheetback"><form class="sheet stack" id="logform" role="dialog" aria-modal="true" aria-labelledby="logtitle">
+    <div><div class="eyebrow" style="color:var(--gold)">${L.mins} minute${L.mins===1?'':'s'} of focus</div><h2 id="logtitle">Session complete!</h2></div>
+    <div><label class="lbl" for="note">Quick note</label><input class="field" id="note" placeholder="What did you get done?" maxlength="140" value="${esc(L.note)}"></div>
+    <div><span class="lbl" id="moodlbl">How did it feel?</span><div class="spots" role="group" aria-labelledby="moodlbl">${MOODS.map(m=>`<button type="button" class="chip" data-mood="${m}" aria-pressed="${L.mood===m}">${m}</button>`).join('')}</div></div>
+    <div><span class="lbl" id="spotlbl">Where were you?</span><div class="spots" role="group" aria-labelledby="spotlbl">${SPOTS.map(s=>`<button type="button" class="chip" data-pick="${s.id}" aria-pressed="${L.spot===s.id}">${s.name}</button>`).join('')}</div></div>
+    <div><span class="lbl">Workspace photo (optional)</span><label class="photo-drop">${L.photo?`<img src="${L.photo}" alt="Your workspace photo">`:ic('camera',26,'style="color:var(--lilac)"')}<span>${L.photo?'Change photo':'Add a photo of your setup'}</span><input type="file" accept="image/*" id="photo" class="sr"></label></div>
+    ${doneTasks.length ? `<div><span class="lbl">Tasks finished</span><div class="taglist">${doneTasks.map(t=>`<span>${esc(t.title)}</span>`).join('')}</div></div>` : ''}
+    <button class="btn primary wide" type="submit">Save session</button>
+    <button class="btn ghost wide" type="button" data-act="dismiss">Dismiss</button>
+  </form></div>`;
+}
+
+/* ---------- render ---------- */
+const TABS = [['today','Today'],['focus','Focus'],['map','Map'],['me','Profile']];
+function render() {
+  const keepScroll = app.querySelector('.screen')?.scrollTop || 0;
+  if (!S) { app.innerHTML = `<div class="screen">${signIn()}</div>`; return; }
+  const body = tab==='today'?today():tab==='focus'?focusScreen():tab==='map'?mapScreen():profile();
+  app.innerHTML = `<div class="screen" id="screen">${body}</div>
+    <nav class="tabbar" role="tablist" aria-label="FocusFlow">${TABS.map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-tab="${k}">${ic(k)}${l}</button>`).join('')}</nav>
+    ${sheet ? logSheet() : ''}`;
+  app.querySelector('.screen').scrollTop = keepScroll;
+}
+function go(t) { tab = t; editing = null; render(); app.querySelector('.screen').scrollTop = 0; }
+
+/* ---------- timer ---------- */
+const speed = () => T.demo ? 60 : 1;
+function setLen(min) { T.total = T.left = min*60; }
+function tick() {
+  const now = performance.now();
+  T.left = Math.max(0, Math.ceil((T.endAt - now)/1000*speed()));
+  const clock = document.getElementById('clock');
+  if (clock) {
+    clock.textContent = `${String(Math.floor(T.left/60)).padStart(2,'0')}:${String(T.left%60).padStart(2,'0')}`;
+    const fg = document.getElementById('ringfg'), C = 2*Math.PI*112; fg && (fg.style.strokeDashoffset = C*(1-T.left/T.total));
+  }
+  document.title = `${clock?clock.textContent:''} · FocusFlow`;
+  if (T.left <= 0) return complete();
+  T.raf = requestAnimationFrame(tick);
+}
+function start() { T.running = true; T.endAt = performance.now() + T.left/speed()*1000; cancelAnimationFrame(T.raf); T.raf = requestAnimationFrame(tick); render(); }
+function pause() { T.running = false; cancelAnimationFrame(T.raf); render(); }
+function reset() { T.running = false; cancelAnimationFrame(T.raf); T.isBreak = false; setLen(T.mode==='custom'?T.custom:T.mode==='long'?50:25); document.title='FocusFlow · web demo'; render(); }
+function complete() {
+  cancelAnimationFrame(T.raf); T.running = false; chime(); document.title='FocusFlow · web demo';
+  if (T.isBreak) { T.isBreak = false; reset(); toast('Break over. Ready for another round?'); return; }
+  openLog(Math.round(T.total/60));
+}
+function openLog(mins) {
+  sheet = {mins, note:'', mood:'', spot:'', photo:''};
+  if (tab !== 'focus') tab = 'focus';
+  render(); setTimeout(() => document.getElementById('note')?.focus(), 50);
+}
+
+/* ---------- events ---------- */
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'signin') {
+    const nm = document.getElementById('nm').value.trim();
+    const em = document.getElementById('em').value.trim();
+    if (!nm && !em) { document.getElementById('nm').focus(); toast('Add a name, or try it as a guest'); return; }
+    S = seed(nm || em.split('@')[0] || 'friend'); save(); tab='today'; render();
+  } else if (f.id === 'addtask') {
+    const v = document.getElementById('newtask').value.trim(); if (!v) return;
+    S.tasks.push({id:uid(), title:v, done:false}); save(); render(); document.getElementById('newtask').focus();
+  } else if (f.dataset.edit) {
+    const t = S.tasks.find(x => x.id === f.dataset.edit), v = f.querySelector('input').value.trim();
+    if (t && v) t.title = v; editing = null; save(); render();
+  } else if (f.id === 'logform') {
+    if (!sheet.spot) { toast('Pick where you were'); return; }
+    sheet.note = document.getElementById('note').value.trim();
+    S.sessions.push({id:uid(), mins:sheet.mins, at:Date.now(), spot:sheet.spot, mood:sheet.mood, note:sheet.note, photo:sheet.photo, tasks:S.tasks.filter(t=>t.done).map(t=>t.title)});
+    S.tasks = S.tasks.filter(t => !t.done);
+    save(); const spot = sheet.spot; sheet = null;
+    T.isBreak = true; T.running = false; setLen(5); mapSel = spot; tab = 'focus';
+    render(); confetti(); toast(`Logged! Streak: ${streak()} day${streak()===1?'':'s'}`);
+  }
+});
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('button, [data-spot], .sheet-back');
+  if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'guest') { S = seed('Guest'); save(); tab='today'; render(); return; }
+  if (d.tab) return go(d.tab);
+  if (d.toggle) { const t = S.tasks.find(x=>x.id===d.toggle); t.done = !t.done; save(); render(); app.querySelector(`[data-toggle="${d.toggle}"]`)?.focus(); return; }
+  if (d.del) { S.tasks = S.tasks.filter(x=>x.id!==d.del); save(); render(); return; }
+  if (d.editt) { editing = d.editt; render(); const i = document.getElementById('ed'); i.focus(); i.select(); return; }
+  if (d.mode) { T.mode = d.mode; reset(); return; }
+  if (d.step) { T.custom = Math.min(90, Math.max(5, T.custom + +d.step)); reset(); return; }
+  if (d.spot) { mapSel = mapSel === d.spot ? null : d.spot; render(); return; }
+  if (d.mood) { sheet.mood = sheet.mood===d.mood?'':d.mood; sheet.note = document.getElementById('note').value; render(); return; }
+  if (d.pick) { sheet.spot = d.pick; sheet.note = document.getElementById('note').value; render(); return; }
+  switch (d.act) {
+    case 'quote': S.quote = (S.quote+1) % QUOTES.length; save(); render(); break;
+    case 'gofocus': go('focus'); break;
+    case 'startpause': T.running ? pause() : start(); break;
+    case 'reset': reset(); break;
+    case 'finish': openLog(Math.max(1, Math.round((T.total-T.left)/60))); break;
+    case 'skipbreak': reset(); break;
+    case 'demo': { const run = T.running; if (run) pause(); T.demo = !T.demo; if (run) start(); else render(); break; }
+    case 'dismiss': sheet = null; reset(); break;
+    case 'sheetback': if (e.target === b) { sheet = null; render(); } break;
+    case 'cleansample': S.sessions = S.sessions.filter(s => !s.sample); save(); render(); toast('Sample sessions cleared'); break;
+    case 'signout': if (confirm('Sign out and erase this demo\'s data from your browser?')) { localStorage.removeItem(KEY); S = null; sheet = null; mapSel = null; reset(); } break;
+  }
+});
+app.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-spot]')) { e.preventDefault(); e.target.click(); }
+  if (e.key === 'Escape' && sheet) { sheet = null; render(); }
+  if (e.key === 'Escape' && editing) { editing = null; render(); }
+});
+app.addEventListener('change', e => {
+  if (e.target.id !== 'photo' || !e.target.files[0]) return;
+  const img = new Image(), url = URL.createObjectURL(e.target.files[0]);
+  img.onload = () => {
+    const c = document.createElement('canvas'), m = 240, k = Math.min(1, m/Math.max(img.width, img.height));
+    c.width = img.width*k; c.height = img.height*k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    sheet.photo = c.toDataURL('image/jpeg', .75); sheet.note = document.getElementById('note').value; URL.revokeObjectURL(url); render();
+  };
+  img.src = url;
+});
+// keep the timer honest if the tab was in the background
+document.addEventListener('visibilitychange', () => { if (!document.hidden && T.running) { cancelAnimationFrame(T.raf); T.raf = requestAnimationFrame(tick); } });
+
+render();
+})();
+</script>
+</body>
+</html>
