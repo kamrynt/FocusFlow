@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FocusFlow · web demo</title>
+<meta name="claude:search" content="A playable browser version of FocusFlow, a Pomodoro focus tracker app. Add tasks, run a focus timer with a demo-speed switch, log each session with a note, mood, photo and spot, then see focus spots on an illustrated map and a streak on the profile. Deep indigo phone mock-up with warm orange accents.">
 <meta name="description" content="Try FocusFlow, a Pomodoro focus tracker built in SwiftUI, recreated for the browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -207,7 +208,7 @@ h3{font-family:var(--serif);font-weight:600;font-size:20px;margin:0}
 <script>
 (() => {
 'use strict';
-if (new URLSearchParams(location.search).has('embed') || window.self !== window.top) document.body.classList.add('embed');
+if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
 
 /* ---------- icons (stroke svg) ---------- */
 const I = {
@@ -567,7 +568,9 @@ app.addEventListener('click', e => {
     case 'dismiss': sheet = null; reset(); break;
     case 'sheetback': if (e.target === b) { sheet = null; render(); } break;
     case 'cleansample': S.sessions = S.sessions.filter(s => !s.sample); save(); render(); toast('Sample sessions cleared'); break;
-    case 'signout': if (confirm('Sign out and erase this demo\'s data from your browser?')) { localStorage.removeItem(KEY); S = null; sheet = null; mapSel = null; reset(); } break;
+    case 'signout':
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to erase demo data'; break; }
+      try { localStorage.removeItem(KEY); } catch {} S = null; sheet = null; mapSel = null; reset(); break;
   }
 });
 app.addEventListener('keydown', e => {
